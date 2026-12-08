@@ -4,12 +4,24 @@
 // Corrected path to resolve to includes/paths.php properly (Fix against Fatal Error)
 require_once __DIR__ . '/../../paths.php';
 
+// Security Gate: Enforce administrator privileges on direct and included calls
+if (!function_exists('is_admin') || !is_admin()) {
+    http_response_code(403);
+    header('Content-Type: application/json');
+    echo json_encode([
+        'success' => false,
+        'message' => 'Forbidden: Administrator privileges required.',
+        'type' => 'error'
+    ]);
+    exit;
+}
+
 // Load configuration
 $config = parse_ini_file($PATHS['config'] . "fail2ban-report.config", true);
 $apiKey = trim($config['IP-Info API Key']['ipinfo_key'] ?? '');
 
-// Get IP from POST
-$ipToCheck = $_POST['ip'] ?? null;
+// Get and strictly validate IP from POST
+$ipToCheck = trim($_POST['ip'] ?? '');
 
 if (!$apiKey) {
     echo json_encode([
@@ -20,10 +32,11 @@ if (!$apiKey) {
     return;
 }
 
-if (!$ipToCheck) {
+if (!filter_var($ipToCheck, FILTER_VALIDATE_IP)) {
+    http_response_code(400);
     echo json_encode([
         'success' => false,
-        'message' => 'No IP specified for IPInfo check.',
+        'message' => 'Invalid or missing IP address for IPInfo check.',
         'type' => 'error'
     ]);
     return;
@@ -32,7 +45,7 @@ if (!$ipToCheck) {
 // API Call
 $curl = curl_init();
 curl_setopt_array($curl, [
-    CURLOPT_URL => "https://ipinfo.io/{$ipToCheck}/json?token={$apiKey}",
+    CURLOPT_URL => "https://ipinfo.io/" . urlencode($ipToCheck) . "/json?token=" . urlencode($apiKey),
     CURLOPT_RETURNTRANSFER => true,
     CURLOPT_HTTPHEADER => ["Accept: application/json"],
 ]);
