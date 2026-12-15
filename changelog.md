@@ -25,6 +25,16 @@
 
 # Detailed Changes for all Versions (since 0.3.1)
 
+## Changes made for 0.5.4
+
+added missing admin authorization and IP validation in the direct report endpoints to ensure no "viewer" bypasses the admin gate on report scripts and spend the server's paid API keys
+
+Files touched for this change:
+
+ - abuseipdb.php
+ - ipinfo.php
+
+
 ## Changes made for 0.5.3
 
 ### Security Fixes & Hardening
